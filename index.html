@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UD1 - Analisi Infortuni</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+        .container {
+            width: 800px;
+            height: 550px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .header {
+            background: #5a67d8;
+            color: white;
+            padding: 15px 20px;
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 20px;
+            margin-bottom: 5px;
+        }
+        .header p {
+            font-size: 13px;
+            opacity: 0.9;
+        }
+        .game-area {
+            flex: 1;
+            padding: 15px 20px;
+            overflow-y: auto;
+            display: flex;
+            gap: 20px;
+        }
+        .column {
+            flex: 1;
+        }
+        .column h3 {
+            font-size: 14px;
+            margin-bottom: 12px;
+            color: #5a67d8;
+            text-align: center;
+        }
+        .item {
+            background: #f7fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 6px;
+            margin-bottom: 6px;
+            font-size: 10px;
+            cursor: move;
+            transition: all 0.3s;
+        }
+        .cause-item {
+            background: #fff5f5;
+            border-color: #feb2b2;
+        }
+        .cause-item:hover {
+            background: #fed7d7;
+            transform: translateX(5px);
+        }
+        .drop-zone {
+            background: #f0fff4;
+            border: 2px dashed #9ae6b4;
+            border-radius: 8px;
+            padding: 6px;
+            margin-bottom: 6px;
+            height: 52px;
+            font-size: 10px;
+            transition: all 0.3s;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+        }
+        .drop-zone.drag-over {
+            background: #c6f6d5;
+            border-color: #48bb78;
+        }
+        .drop-zone.correct {
+            background: #c6f6d5;
+            border: 2px solid #48bb78;
+        }
+        .drop-zone.incorrect {
+            background: #fed7d7;
+            border: 2px solid #fc8181;
+        }
+        .drop-zone .dropped {
+            background: white;
+            border: 1px solid #cbd5e0;
+            border-radius: 6px;
+            padding: 8px;
+            font-size: 12px;
+        }
+        .controls {
+            padding: 15px 20px;
+            background: #f7fafc;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid #e2e8f0;
+        }
+        .score {
+            font-size: 14px;
+            font-weight: bold;
+            color: #5a67d8;
+        }
+        .buttons {
+            display: flex;
+            gap: 10px;
+        }
+        button {
+            padding: 10px 20px;
+            font-size: 14px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        .btn-replay {
+            background: #5a67d8;
+            color: white;
+        }
+        .btn-replay:hover {
+            background: #4c51bf;
+        }
+        .btn-close {
+            background: #718096;
+            color: white;
+        }
+        .btn-close:hover {
+            background: #4a5568;
+        }
+        .message {
+            text-align: center;
+            padding: 10px;
+            font-size: 14px;
+            font-weight: bold;
+            display: none;
+        }
+        .message.show {
+            display: block;
+        }
+        .message.success {
+            color: #38a169;
+        }
+        .message.complete {
+            color: #5a67d8;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>UD1 - Analisi Infortuni e Malattie Professionali</h1>
+            <p>Abbina ogni causa di infortunio alla corretta misura preventiva</p>
+        </div>
+        
+        <div class="game-area">
+            <div class="column">
+                <h3>Cause di Infortunio</h3>
+                <div id="causes"></div>
+            </div>
+            
+            <div class="column">
+                <h3>Misure Preventive</h3>
+                <div id="measures"></div>
+            </div>
+        </div>
+        
+        <div class="message" id="message"></div>
+        
+        <div class="controls">
+            <div class="score">Abbinamenti corretti: <span id="score">0</span>/6</div>
+            <div class="buttons">
+                <button class="btn-replay" onclick="resetGame()">🔄 Rigioca</button>
+                <button class="btn-close" onclick="window.close()">← Torna al corso</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const pairs = [
+            {
+                cause: "Ribaltamento trattore su terreno in pendenza",
+                measure: "Verificare stabilità mezzo, usare rollbar, formare operatori"
+            },
+            {
+                cause: "Esposizione a prodotti fitosanitari senza protezione",
+                measure: "Fornire DPI respiratori e guanti, schede sicurezza disponibili"
+            },
+            {
+                cause: "Movimentazione manuale sacchi pesanti ripetuta",
+                measure: "Introdurre ausili meccanici, formare su tecniche corrette"
+            },
+            {
+                cause: "Schiacciamento da parti mobili macchina raccolta",
+                measure: "Verificare protezioni, manutenzione programmata, formazione"
+            },
+            {
+                cause: "Caduta da scala durante potatura alberi",
+                measure: "Usare DPI anticaduta, verificare integrità scale, addestramento"
+            },
+            {
+                cause: "Contatto con agenti biologici in allevamento",
+                measure: "Garantire igiene, vaccinazioni consigliate, procedure sanificazione"
+            }
+        ];
+
+        let score = 0;
+        let matches = {};
+
+        function initGame() {
+            const causesDiv = document.getElementById('causes');
+            const measuresDiv = document.getElementById('measures');
+            
+            causesDiv.innerHTML = '';
+            measuresDiv.innerHTML = '';
+            
+            // Shuffle causes
+            const shuffledCauses = [...pairs].sort(() => Math.random() - 0.5);
+            
+            shuffledCauses.forEach((pair, index) => {
+                const causeDiv = document.createElement('div');
+                causeDiv.className = 'item cause-item';
+                causeDiv.draggable = true;
+                causeDiv.textContent = pair.cause;
+                causeDiv.dataset.id = index;
+                
+                causeDiv.addEventListener('dragstart', (e) => {
+                    e.dataTransfer.setData('text/plain', e.target.dataset.id);
+                    e.target.style.opacity = '0.5';
+                });
+                
+                causeDiv.addEventListener('dragend', (e) => {
+                    e.target.style.opacity = '1';
+                });
+                
+                causesDiv.appendChild(causeDiv);
+            });
+            
+            // Shuffle measures
+            const shuffledMeasures = [...pairs].sort(() => Math.random() - 0.5);
+            
+            shuffledMeasures.forEach((pair, index) => {
+                const dropZone = document.createElement('div');
+                dropZone.className = 'drop-zone';
+                dropZone.textContent = pair.measure;
+                dropZone.dataset.correctId = pairs.findIndex(p => p.measure === pair.measure);
+                
+                dropZone.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    e.currentTarget.classList.add('drag-over');
+                });
+                
+                dropZone.addEventListener('dragleave', (e) => {
+                    e.currentTarget.classList.remove('drag-over');
+                });
+                
+                dropZone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    e.currentTarget.classList.remove('drag-over');
+                    
+                    const causeId = e.dataTransfer.getData('text/plain');
+                    const correctId = e.currentTarget.dataset.correctId;
+                    
+                    if (e.currentTarget.querySelector('.dropped')) {
+                        return;
+                    }
+                    
+                    const causeElement = document.querySelector(`[data-id="${causeId}"]`);
+                    const droppedDiv = document.createElement('div');
+                    droppedDiv.className = 'dropped';
+                    droppedDiv.textContent = causeElement.textContent;
+                    
+                    e.currentTarget.innerHTML = '';
+                    e.currentTarget.appendChild(droppedDiv);
+                    
+                    causeElement.remove();
+                    
+                    if (causeId === correctId) {
+                        e.currentTarget.classList.add('correct');
+                        score++;
+                        matches[correctId] = true;
+                        updateScore();
+                        showMessage('✓ Corretto!', 'success');
+                        
+                        if (score === 6) {
+                            setTimeout(() => {
+                                showMessage('🎉 Complimenti! Hai completato tutti gli abbinamenti!', 'complete');
+                            }, 500);
+                        }
+                    } else {
+                        e.currentTarget.classList.add('incorrect');
+                        setTimeout(() => {
+                            showMessage('✗ Riprova con un altro abbinamento', 'error');
+                        }, 300);
+                    }
+                });
+                
+                measuresDiv.appendChild(dropZone);
+            });
+        }
+
+        function updateScore() {
+            document.getElementById('score').textContent = score;
+        }
+
+        function showMessage(text, type) {
+            const msg = document.getElementById('message');
+            msg.textContent = text;
+            msg.className = 'message show ' + type;
+            
+            if (type !== 'complete') {
+                setTimeout(() => {
+                    msg.classList.remove('show');
+                }, 2000);
+            }
+        }
+
+        function resetGame() {
+            score = 0;
+            matches = {};
+            updateScore();
+            document.getElementById('message').classList.remove('show');
+            initGame();
+        }
+
+        initGame();
+    </script>
+</body>
+</html>
